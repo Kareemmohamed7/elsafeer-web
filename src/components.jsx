@@ -5,6 +5,15 @@ import { money, statusLabels } from './data';
 
 const SYMBOLS = ['search','cart','user','home','grid','heart','pin','chev','star','plus','minus','trash','check','filter','sort','bell','wallet','truck','box','tag','chart','users','card','cog','layers','store','wa','pen','close','clock'];
 
+export function BrandMark({ className = 'brand-mark' }) {
+  return (
+    <svg className={className} viewBox="0 0 64 84" aria-hidden="true">
+      <path fill="currentColor" fillRule="evenodd" d="M6 84V33.5c0-4.6 1.9-9 5.3-12.2L25.6 8.1a9.7 9.7 0 0 1 12.8 0l14.3 13.2A16.6 16.6 0 0 1 58 33.5V84h-9V33.5c0-1.9-.8-3.7-2.2-5L32.5 15.3a1 1 0 0 0-1 0L17.2 28.5a6.6 6.6 0 0 0-2.2 5V84z"/>
+      <circle cx="32" cy="60" r="5.6" fill="currentColor"/>
+    </svg>
+  );
+}
+
 export function Icon({ name, className = 'ic', style }) {
   return (
     <svg className={className} style={style} aria-hidden="true">
@@ -103,7 +112,7 @@ export function Layout() {
       <Sprite />
       <header className="hdr">
         <div className="hdr-in">
-          <Link to="/" className="brand"><span className="brand-name">السفير</span><span className="brand-sub">منظفات وورقيات</span></Link>
+          <Link to="/" className="brand"><BrandMark /><span className="brand-txt"><span className="brand-name">السفير</span><span className="brand-sub">منظفات وورقيات</span></span></Link>
           <nav className="dnav">
             <NavLink to="/" end>الرئيسية</NavLink>
             <NavLink to="/products">المنتجات</NavLink>

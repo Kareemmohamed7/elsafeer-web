@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Icon, StatusPill } from '../components';
+import { BrandMark, Icon, StatusPill } from '../components';
 import { useStore } from '../store';
 import { money, products, statusLabels } from '../data';
 
@@ -8,7 +8,7 @@ export function AdminLayout() {
   return (
     <div className="admin">
       <aside className="aside">
-        <Link to="/" className="brand"><span className="brand-name">السفير</span><span className="brand-sub">لوحة التحكم</span></Link>
+        <Link to="/" className="brand"><BrandMark /><span className="brand-txt"><span className="brand-name">السفير</span><span className="brand-sub">لوحة التحكم</span></span></Link>
         <nav className="snav">
           <NavLink to="/admin" end><Icon name="chart" />لوحة التحكم</NavLink>
           <NavLink to="/admin/orders"><Icon name="box" />الطلبات</NavLink>
