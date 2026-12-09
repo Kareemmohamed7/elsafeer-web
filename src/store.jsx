@@ -84,20 +84,24 @@ export function StoreProvider({ children }) {
 
   // حساب الإجماليات المعروضة / the totals shown in the cart
   const totals = useMemo(() => {
+    // بنشيل أي بند منتجه مش موجود في الكتالوج (مثلاً سلة قديمة اتخزنت قبل كده
+    // أو منتج اتشال من المتجر) عشان الصفحة متضربش.
+    // Drop any line whose product is not in the catalog (an old saved cart, or a
+    // product that was removed) so the cart page never crashes.
     const lines = cart.map((item) => {
       const product = products.find((x) => String(x.id) === String(item.id));
       return { ...item, product, line: product ? product.price * item.qty : 0 };
-    });
+    }).filter((line) => line.product);
     const subtotal = lines.reduce((sum, line) => sum + line.line, 0);
     const discount = coupon.trim().toUpperCase() === 'SAFEER10' ? Math.round(subtotal * 0.1) : 0;
-    const fee = cart.length ? areaInfo.fee : 0;
+    const fee = lines.length ? areaInfo.fee : 0;
     return {
       lines,
       subtotal,
       discount,
       fee,
       total: subtotal - discount + fee,
-      count: cart.reduce((sum, item) => sum + item.qty, 0),
+      count: lines.reduce((sum, item) => sum + item.qty, 0),
     };
   }, [cart, coupon, areaInfo, products]);
 
