@@ -3,6 +3,9 @@
   "outputDirectory": "dist",
   "framework": null,
   "rewrites": [
-    { "source": "/((?!assets/|img/).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!api/|assets/|img/).*)",
+      "destination": "/index.html"
+    }
   ]
 }

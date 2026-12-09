@@ -1,11 +1,30 @@
-import { useMemo, useState } from 'react';
+// ============================================================================
+// صفحات المتجر / storefront pages
+// ----------------------------------------------------------------------------
+// الرئيسية، المنتجات، تفاصيل المنتج، السلة، الدفع، تتبع الطلب، حسابي.
+// البيانات كلها بتيجي من الـAPI، والسلة بس محفوظة في المتصفح.
+// Home, products, product page, cart, checkout, order tracking and account.
+// All data comes from the API; only the cart lives in the browser.
+// ============================================================================
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Icon, ProductCard, Qty, StatusPill } from '../components';
 import { useStore } from '../store';
-import { areas, categories, money, products, statusSteps } from '../data';
+import { money, statusLabels, statusSteps } from '../data';
+import { getProduct, sendReview, trackOrder, customerLogin, customerRegister, customerLogout, customerMe, customerCancel } from '../api';
 
+// ---------------------------------------------------------------------------
+// الرئيسية / home page
+// ---------------------------------------------------------------------------
 export function Home() {
+  const { products, categories, settings, loading, loadError } = useStore();
   const best = products.slice(0, 4);
+  const whatsapp = (settings && settings.whatsapp) || '';
+
+  if (loadError) {
+    return <div className="wrap"><div className="empty"><p>{loadError}</p></div></div>;
+  }
+
   return (
     <div className="wrap">
       <section className="hero">
@@ -42,7 +61,7 @@ export function Home() {
 
       <section>
         <div className="sec-head"><h2>الأكثر مبيعاً</h2><Link to="/products">الكل <Icon name="chev" /></Link></div>
-        <div className="grid4">{best.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+        {loading ? <p className="muted">جاري التحميل...</p> : <div className="grid4">{best.map((p) => <ProductCard key={p.id} p={p} />)}</div>}
       </section>
 
       <section>
@@ -52,11 +71,15 @@ export function Home() {
           <div className="offer"><div><span className="tag-orange">الورقيات</span><h3>خصم 15% على الورقيات</h3><p>مناديل ومناشف مطبخ لحد آخر الشهر</p></div><img src="/img/p5.jpg" alt="" /></div>
         </div>
       </section>
+
+      {whatsapp && (
+        <p className="hint center">للاستفسار: <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">واتساب المحل</a></p>
+      )}
     </div>
   );
 }
 
-
+// تطبيع النص العربي للبحث / normalise Arabic text for search
 const arNorm = (v) => (v || '')
   .toString()
   .toLowerCase()
@@ -67,7 +90,11 @@ const arNorm = (v) => (v || '')
   .replace(/\s+/g, ' ')
   .trim();
 
+// ---------------------------------------------------------------------------
+// كل المنتجات / products list
+// ---------------------------------------------------------------------------
 export function Products() {
+  const { products, categories, loading } = useStore();
   const [params, setParams] = useSearchParams();
   const q = params.get('q') || '';
   const cat = params.get('cat') || '';
@@ -76,24 +103,24 @@ export function Products() {
   const list = useMemo(() => {
     let out = products.filter((p) =>
       (!cat || p.cat === cat) &&
-      (!q || [p.name, p.brand, p.sku].join(' ').toLowerCase().includes(q.toLowerCase()) || arNorm([p.name, p.brand, p.sku].join(' ')).includes(arNorm(q)))
-    );
+      (!q || [p.name, p.brand, p.sku, p.barcode].join(' ').toLowerCase().includes(q.toLowerCase())
+        || arNorm([p.name, p.brand, p.sku].join(' ')).includes(arNorm(q))));
     if (sort === 'price-asc') out = [...out].sort((a, b) => a.price - b.price);
     if (sort === 'price-desc') out = [...out].sort((a, b) => b.price - a.price);
     if (sort === 'name') out = [...out].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
     return out;
-  }, [q, cat, sort]);
+  }, [products, q, cat, sort]);
 
-  const set = (k, v) => {
+  const set = (key, value) => {
     const next = new URLSearchParams(params);
-    if (v) next.set(k, v); else next.delete(k);
+    if (value) next.set(key, value); else next.delete(key);
     setParams(next, { replace: true });
   };
 
   return (
     <div className="wrap">
       <div className="page-head">
-        <h1>{cat ? categories.find((c) => c.id === cat)?.name : 'كل المنتجات'}</h1>
+        <h1>{cat ? (categories.find((c) => c.id === cat)?.name || 'كل المنتجات') : 'كل المنتجات'}</h1>
         <span className="muted">{list.length} منتج</span>
       </div>
       <div className="chips">
@@ -114,7 +141,7 @@ export function Products() {
         </label>
         {q && <span className="sel">بحث: {q} <button className="link-btn" onClick={() => set('q', '')}>مسح</button></span>}
       </div>
-      {list.length === 0 ? (
+      {loading ? <p className="muted">جاري التحميل...</p> : list.length === 0 ? (
         <div className="empty"><Icon name="search" /><p>مفيش منتجات بالاسم ده. جرّب كلمة تانية.</p></div>
       ) : (
         <div className="grid4">{list.map((p) => <ProductCard key={p.id} p={p} />)}</div>
@@ -123,15 +150,47 @@ export function Products() {
   );
 }
 
+// ---------------------------------------------------------------------------
+// صفحة المنتج / product details
+// ---------------------------------------------------------------------------
 export function ProductDetails() {
   const { id } = useParams();
-  const { add, wishlist, toggleWish, areaInfo } = useStore();
+  const { products, add, wishlist, toggleWish, areaInfo, branch } = useStore();
   const [qty, setQty] = useState(1);
-  const p = products.find((x) => x.id === id);
+  const [detail, setDetail] = useState(null);
+  const [review, setReview] = useState({ name: '', rating: 5, body: '' });
+  const [reviewMsg, setReviewMsg] = useState('');
+  const [reviewErr, setReviewErr] = useState('');
+
+  const p = products.find((x) => String(x.id) === String(id));
+
+  // بنجيب تفاصيل المنتج والتقييمات من السيرفر / load reviews for this product
+  useEffect(() => {
+    let alive = true;
+    if (!id) return undefined;
+    getProduct(id, branch ? branch.id : undefined)
+      .then((data) => { if (alive) setDetail(data.product); })
+      .catch(() => { if (alive) setDetail(null); });
+    return () => { alive = false; };
+  }, [id, branch]);
+
   if (!p) return <div className="wrap"><div className="empty"><p>المنتج مش موجود.</p><Link className="btn btn-primary" to="/products">رجوع للمنتجات</Link></div></div>;
-  const branchKey = areaInfo.name === 'منوف' ? 'menouf' : 'shibin';
-  const stock = p.stock[branchKey];
+
+  const stock = p.stock;
   const similar = products.filter((x) => x.id !== p.id && x.cat === p.cat).slice(0, 3);
+  const reviews = (detail && detail.reviews) || [];
+
+  const submitReview = async (event) => {
+    event.preventDefault();
+    setReviewMsg(''); setReviewErr('');
+    try {
+      await sendReview({ productId: p.id, name: review.name, rating: Number(review.rating), body: review.body });
+      setReviewMsg('تم إرسال تقييمك، هيظهر بعد المراجعة');
+      setReview({ name: '', rating: 5, body: '' });
+    } catch (err) {
+      setReviewErr(err.message);
+    }
+  };
 
   return (
     <div className="wrap">
@@ -164,11 +223,37 @@ export function ProductDetails() {
           <dl className="specs">
             <div><dt>البراند</dt><dd>{p.brand}</dd></div>
             <div><dt>الحجم</dt><dd>{p.size}</dd></div>
-            <div><dt>القسم</dt><dd>{categories.find((c) => c.id === p.cat)?.name}</dd></div>
+            <div><dt>القسم</dt><dd>{p.cat}</dd></div>
             <div><dt>الكود</dt><dd>{p.sku}</dd></div>
+            {p.rating && <div><dt>التقييم</dt><dd>{p.rating} من 5 ({p.reviewCount})</dd></div>}
           </dl>
         </div>
       </div>
+
+      <section>
+        <div className="sec-head"><h2>تقييمات العملاء</h2></div>
+        {reviews.length === 0 ? <p className="muted">مفيش تقييمات لسه.</p> : (
+          <div className="card">
+            {reviews.map((r) => (
+              <div className="line" key={r.id}><span>{r.name} · {r.rating}/5</span><span className="muted">{r.body}</span></div>
+            ))}
+          </div>
+        )}
+        <form className="card" onSubmit={submitReview}>
+          <h3>اكتب تقييمك</h3>
+          <div className="field"><label htmlFor="rname">الاسم</label><input id="rname" value={review.name} onChange={(e) => setReview({ ...review, name: e.target.value })} required /></div>
+          <div className="field"><label htmlFor="rrating">التقييم</label>
+            <select id="rrating" value={review.rating} onChange={(e) => setReview({ ...review, rating: e.target.value })}>
+              {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} من 5</option>)}
+            </select>
+          </div>
+          <div className="field"><label htmlFor="rbody">التعليق</label><input id="rbody" value={review.body} onChange={(e) => setReview({ ...review, body: e.target.value })} /></div>
+          {reviewMsg && <p className="hint ok">{reviewMsg}</p>}
+          {reviewErr && <p className="hint bad">{reviewErr}</p>}
+          <button className="btn btn-primary" type="submit">إرسال التقييم</button>
+        </form>
+      </section>
+
       {similar.length > 0 && (
         <section>
           <div className="sec-head"><h2>منتجات مشابهة</h2></div>
@@ -179,6 +264,9 @@ export function ProductDetails() {
   );
 }
 
+// ---------------------------------------------------------------------------
+// السلة / cart
+// ---------------------------------------------------------------------------
 export function Cart() {
   const { totals, setQty, remove, coupon, setCoupon, areaInfo } = useStore();
   if (totals.lines.length === 0) {
@@ -193,18 +281,18 @@ export function Cart() {
       <div className="page-head"><h1>السلة ({totals.count})</h1></div>
       <div className="cart-layout">
         <div className="cart-lines">
-          {totals.lines.map((l) => (
-            <div className="ci" key={l.id}>
-              <img src={l.product.img} alt={l.product.name} />
+          {totals.lines.map((line) => (
+            <div className="ci" key={line.id}>
+              <img src={line.product.img} alt={line.product.name} />
               <div className="ci-mid">
-                <Link to={`/product/${l.id}`} className="ci-name">{l.product.name}</Link>
-                <span className="muted small">{l.product.brand} · {l.product.size}</span>
+                <Link to={`/product/${line.id}`} className="ci-name">{line.product.name}</Link>
+                <span className="muted small">{line.product.brand} · {line.product.size}</span>
                 <div className="ci-row">
-                  <div className="price"><b>{l.product.price}</b><span className="cur">ج.م</span></div>
-                  <Qty value={l.qty} onChange={(v) => setQty(l.id, v)} />
+                  <div className="price"><b>{line.product.price}</b><span className="cur">ج.م</span></div>
+                  <Qty value={line.qty} onChange={(v) => setQty(line.id, v)} />
                 </div>
               </div>
-              <button className="ci-x" onClick={() => remove(l.id)} aria-label="حذف"><Icon name="trash" /></button>
+              <button className="ci-x" onClick={() => remove(line.id)} aria-label="حذف"><Icon name="trash" /></button>
             </div>
           ))}
         </div>
@@ -226,32 +314,37 @@ export function Cart() {
   );
 }
 
+// ---------------------------------------------------------------------------
+// إتمام الطلب / checkout
+// ---------------------------------------------------------------------------
 export function Checkout() {
-  const { totals, placeOrder, area, setArea, areaInfo } = useStore();
-  const nav = useNavigate();
+  const { totals, placeOrder, area, setArea, areaInfo, areas } = useStore();
+  const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', phone: '', address: '', notes: '' });
   const [method, setMethod] = useState('delivery');
   const [payment, setPayment] = useState('cod');
   const [touched, setTouched] = useState({});
   const [errors, setErrors] = useState({});
+  const [sending, setSending] = useState(false);
+  const [serverError, setServerError] = useState('');
 
-  const validate = (f) => {
+  const validate = (values) => {
     const err = {};
-    if (f.name.trim().length < 3) err.name = 'اكتب الاسم بالكامل';
-    if (!/^01[0-9]{9}$/.test(f.phone.replace(/\s/g, ''))) err.phone = 'رقم موبايل مصري 11 رقم يبدأ بـ 01';
-    if (f.address.trim().length < 8) err.address = 'اكتب العنوان بالتفصيل (شارع، عمارة، دور)';
+    if (values.name.trim().length < 3) err.name = 'اكتب الاسم بالكامل';
+    if (!/^01[0-9]{9}$/.test(values.phone.replace(/\s/g, ''))) err.phone = 'رقم موبايل مصري 11 رقم يبدأ بـ 01';
+    if (method === 'delivery' && values.address.trim().length < 8) err.address = 'اكتب العنوان بالتفصيل (شارع، عمارة، دور)';
     return err;
   };
 
-  const update = (k, v) => {
-    const next = { ...form, [k]: v };
+  const update = (key, value) => {
+    const next = { ...form, [key]: value };
     setForm(next);
-    if (touched[k]) setErrors((prev) => ({ ...prev, [k]: validate(next)[k] }));
+    if (touched[key]) setErrors((prev) => ({ ...prev, [key]: validate(next)[key] }));
   };
 
-  const blur = (k) => {
-    setTouched((t) => ({ ...t, [k]: true }));
-    setErrors((prev) => ({ ...prev, [k]: validate(form)[k] }));
+  const blur = (key) => {
+    setTouched((t) => ({ ...t, [key]: true }));
+    setErrors((prev) => ({ ...prev, [key]: validate(form)[key] }));
   };
 
   if (totals.lines.length === 0) {
@@ -261,14 +354,24 @@ export function Checkout() {
   const fee = method === 'pickup' ? 0 : areaInfo.fee;
   const total = totals.subtotal - totals.discount + fee;
 
-  const submit = (e) => {
-    e.preventDefault();
+  const submit = async (event) => {
+    event.preventDefault();
     const err = validate(form);
     setTouched({ name: true, phone: true, address: true });
     setErrors(err);
     if (Object.keys(err).length) return;
-    const order = placeOrder({ ...form, method, payment });
-    nav(`/track/${order.id}`);
+    setSending(true);
+    setServerError('');
+    try {
+      const order = await placeOrder({ ...form, method, payment });
+      // بنحفظ رقم الموبايل عشان صفحة التتبع تقدر تجيب الطلب
+      sessionStorage.setItem(`elsafeer_phone_${order.order_no}`, form.phone.replace(/\s/g, ''));
+      navigate(`/track/${order.order_no}`);
+    } catch (error) {
+      setServerError(error.message);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -305,7 +408,7 @@ export function Checkout() {
               </button>
               <button type="button" className={`pay ${payment === 'instapay' ? 'on' : ''}`} onClick={() => setPayment('instapay')}>
                 <span className="pi"><Icon name="card" /></span>
-                <span><b>InstaPay</b><small>تحوّل وترفع صورة الإيصال، وبنراجعها قبل التأكيد</small></span>
+                <span><b>InstaPay</b><small>تحوّل وتبعتلنا صورة التحويل، وبنراجعها قبل التأكيد</small></span>
                 <span className="radio" />
               </button>
             </div>
@@ -314,104 +417,225 @@ export function Checkout() {
 
         <aside className="summary">
           <h3>ملخص الطلب</h3>
-          {totals.lines.map((l) => (
-            <div className="line" key={l.id}><span>{l.product.name} × {l.qty}</span><span>{money(l.line)}</span></div>
+          {totals.lines.map((line) => (
+            <div className="line" key={line.id}><span>{line.product.name} × {line.qty}</span><span>{money(line.line)}</span></div>
           ))}
           {totals.discount > 0 && <div className="line ok"><span>الخصم</span><span>- {money(totals.discount)}</span></div>}
           <div className="line"><span>{method === 'pickup' ? 'استلام من الفرع' : 'التوصيل'}</span><span>{money(fee)}</span></div>
           <div className="line total"><span>الإجمالي</span><b>{money(total)}</b></div>
-          <button className="btn btn-primary wide" type="submit">تأكيد الطلب</button>
-          <p className="hint">هيوصلك تأكيد على نفس رقم الموبايل. الدفع عند الاستلام أو تحويل InstaPay بمراجعة.</p>
+          {serverError && <p className="hint bad">{serverError}</p>}
+          <button className="btn btn-primary wide" type="submit" disabled={sending}>{sending ? 'جاري الإرسال...' : 'تأكيد الطلب'}</button>
+          <p className="hint">الطلب بيتأكد من الفرع، والمخزون بيتخصم وقت التأكيد.</p>
         </aside>
       </form>
     </div>
   );
 }
 
+// ---------------------------------------------------------------------------
+// تتبع الطلب / order tracking
+// ---------------------------------------------------------------------------
 export function Track() {
-  const { id } = useParams();
-  const { orders } = useStore();
-  const order = id ? orders.find((o) => o.id === id) : orders[0];
-  if (!order) {
-    return <div className="wrap"><div className="empty"><p>مفيش طلب بالرقم ده.</p><Link className="btn btn-primary" to="/products">المنتجات</Link></div></div>;
-  }
-  const idx = Math.max(0, statusSteps.findIndex((s) => s.key === order.status));
-  const active = ['pending', 'confirmed', 'preparing'].includes(order.status) ? Math.max(idx, 1) : idx;
+  const { orderNo } = useParams();
+  const { settings } = useStore();
+  const [order, setOrder] = useState(null);
+  const [number, setNumber] = useState(orderNo || '');
+  const [phone, setPhone] = useState(() => (orderNo ? sessionStorage.getItem(`elsafeer_phone_${orderNo}`) || '' : ''));
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const load = async (orderValue, phoneValue) => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await trackOrder(orderValue, phoneValue);
+      setOrder(data.order);
+    } catch (err) {
+      setOrder(null);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (orderNo && phone) load(orderNo, phone);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderNo]);
+
+  const submit = (event) => {
+    event.preventDefault();
+    if (number && phone) load(number, phone);
+  };
+
+  const activeIndex = order ? Math.max(0, statusSteps.findIndex((s) => s.key === order.status)) : 0;
 
   return (
     <div className="wrap">
       <div className="page-head"><h1>تتبع الطلب</h1></div>
-      <div className="track">
-        <div className="track-main">
-          <div className="card">
-            <div className="track-top">
-              <div><span className="muted small">رقم الطلب</span><b className="mono">{order.id}</b></div>
-              <StatusPill status={order.status} />
-            </div>
-            <div className="tl">
-              {statusSteps.map((s, i) => (
-                <div key={s.key} className={`tli ${i <= active ? 'done' : ''} ${i === active ? 'now' : ''}`}>
-                  <span className="pt"><Icon name={i < active ? 'check' : 'box'} /></span>
-                  <div><b>{s.label}</b><small>{s.note}</small></div>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="card">
-            <h3><Icon name="box" /> تفاصيل الطلب</h3>
-            {order.items.map((it) => {
-              const p = products.find((x) => x.id === it.id);
-              return <div className="line" key={it.id}><span>{p ? p.name : it.id} × {it.qty}</span><span>{money((p ? p.price : 0) * it.qty)}</span></div>;
-            })}
-            <div className="line"><span>التوصيل</span><span>{money(order.fee)}</span></div>
-            <div className="line total"><span>الإجمالي</span><b>{money(order.total)}</b></div>
-            <div className="line"><span>الدفع</span><span>{order.payment}</span></div>
-            <div className="line"><span>العنوان</span><span>{order.area} · {order.address}</span></div>
-            {order.driver && <div className="line"><span>المندوب</span><span>{order.driver}</span></div>}
-          </div>
+      <form className="card" onSubmit={submit}>
+        <h3><Icon name="box" /> اكتب رقم الطلب والموبايل</h3>
+        <div className="field"><label htmlFor="orderNo">رقم الطلب</label>
+          <input id="orderNo" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="ES-2026-0001" />
         </div>
-        <aside className="summary">
-          <h3>محتاج مساعدة؟</h3>
-          <p className="muted small">كلّم الفرع اللي بيجهّز طلبك على واتساب وهنرد عليك.</p>
-          <a className="btn btn-wa wide" href="https://wa.me/201000000001" target="_blank" rel="noreferrer"><Icon name="wa" /> تواصل مع الفرع</a>
-          <Link className="link-center" to="/account">كل طلباتي</Link>
-        </aside>
-      </div>
+        <div className="field"><label htmlFor="trackPhone">الموبايل</label><input id="trackPhone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01012345678" inputMode="tel" /></div>
+        <button className="btn btn-primary" type="submit" disabled={loading}>{loading ? 'جاري البحث...' : 'اعرض الطلب'}</button>
+        {error && <p className="hint bad">{error}</p>}
+      </form>
+
+      {order && (
+        <div className="track">
+          <div className="track-main">
+            <div className="card">
+              <div className="track-top">
+                <div><span className="muted small">رقم الطلب</span><b className="mono">{order.orderNo}</b></div>
+                <StatusPill status={order.status} />
+              </div>
+              <div className="tl">
+                {statusSteps.map((step, index) => (
+                  <div key={step.key} className={`tli ${index <= activeIndex ? 'done' : ''} ${index === activeIndex ? 'now' : ''}`}>
+                    <span className="pt"><Icon name={index < activeIndex ? 'check' : 'box'} /></span>
+                    <div><b>{step.label}</b><small>{step.note}</small></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="card">
+              <h3><Icon name="box" /> تفاصيل الطلب</h3>
+              {order.items.map((item) => (
+                <div className="line" key={item.variantId || item.name}><span>{item.name} × {item.qty}</span><span>{money(item.lineTotal)}</span></div>
+              ))}
+              <div className="line"><span>التوصيل</span><span>{money(order.fee)}</span></div>
+              <div className="line total"><span>الإجمالي</span><b>{money(order.total)}</b></div>
+              <div className="line"><span>الدفع</span><span>{order.payment === 'instapay' ? 'InstaPay' : 'كاش عند الاستلام'}</span></div>
+              <div className="line"><span>العنوان</span><span>{order.area} · {order.address}</span></div>
+              {order.driver && <div className="line"><span>المندوب</span><span>{order.driver}</span></div>}
+            </div>
+          </div>
+          <aside className="summary">
+            <h3>محتاج مساعدة؟</h3>
+            <p className="muted small">كلّم المحل على واتساب وهنرد عليك.</p>
+            {settings && settings.whatsapp && (
+              <a className="btn btn-wa wide" href={`https://wa.me/${settings.whatsapp}`} target="_blank" rel="noreferrer"><Icon name="wa" /> تواصل مع المحل</a>
+            )}
+            <Link className="link-center" to="/account">كل طلباتي</Link>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }
 
+// ---------------------------------------------------------------------------
+// حسابي / customer account
+// ---------------------------------------------------------------------------
 export function Account() {
-  const { orders, wishlist } = useStore();
+  const { products, wishlist } = useStore();
+  const [me, setMe] = useState(null);
+  const [mode, setMode] = useState('login');
+  const [form, setForm] = useState({ name: '', phone: '', password: '' });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState('orders');
+
+  const loadMe = () => customerMe().then((data) => setMe(data)).catch(() => setMe(null));
+
+  useEffect(() => { loadMe(); }, []);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      if (mode === 'register') await customerRegister(form);
+      else await customerLogin({ phone: form.phone, password: form.password });
+      await loadMe();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const logout = async () => { await customerLogout(); setMe(null); };
+
+  const cancel = async (id) => {
+    setError('');
+    try {
+      await customerCancel(id);
+      await loadMe();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const wish = products.filter((p) => wishlist.includes(p.id));
+  const customer = me && me.customer;
+
   return (
     <div className="wrap">
       <div className="prof">
-        <div className="av">ك م</div>
-        <div><h1>كريم محمد</h1><span>010 6864 2659 · شبين الكوم</span></div>
-      </div>
-      <div className="tabs">
-        <button className={tab === 'orders' ? 'on' : ''} onClick={() => setTab('orders')}>طلباتي</button>
-        <button className={tab === 'address' ? 'on' : ''} onClick={() => setTab('address')}>العناوين</button>
-        <button className={tab === 'wish' ? 'on' : ''} onClick={() => setTab('wish')}>المفضلة</button>
-      </div>
-      {tab === 'orders' && (
-        <div className="ord-list">
-          {orders.map((o) => (
-            <Link to={`/track/${o.id}`} className="ord" key={o.id}>
-              <div className="ord-top"><b>{o.id}</b><StatusPill status={o.status} /></div>
-              <div className="ord-meta"><span>{o.area}</span><span>{money(o.total)}</span><span>{o.items.length} منتجات</span></div>
-              <div className="ord-items">{o.items.slice(0, 4).map((it) => { const p = products.find((x) => x.id === it.id); return p ? <img key={it.id} src={p.img} alt="" /> : null; })}</div>
-            </Link>
-          ))}
+        <div className="av">{customer ? customer.name.slice(0, 1) : '؟'}</div>
+        <div>
+          <h1>{customer ? customer.name : 'حسابي'}</h1>
+          <span>{customer ? customer.phone : 'سجل دخولك تشوف طلباتك'}</span>
         </div>
+        {customer && <button className="link-btn" onClick={logout}>خروج</button>}
+      </div>
+
+      {!customer && (
+        <form className="card" onSubmit={submit}>
+          <h3>{mode === 'register' ? 'حساب جديد' : 'تسجيل الدخول'}</h3>
+          {mode === 'register' && (
+            <div className="field"><label htmlFor="cname">الاسم</label><input id="cname" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
+          )}
+          <div className="field"><label htmlFor="cphone">الموبايل</label><input id="cphone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} inputMode="tel" required /></div>
+          <div className="field"><label htmlFor="cpass">الباسورد</label><input id="cpass" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={8} /></div>
+          {error && <p className="hint bad">{error}</p>}
+          <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? '...' : (mode === 'register' ? 'إنشاء الحساب' : 'دخول')}</button>
+          <button type="button" className="link-btn" onClick={() => setMode(mode === 'register' ? 'login' : 'register')}>
+            {mode === 'register' ? 'عندك حساب؟ سجل دخول' : 'معندكش حساب؟ اعمل واحد'}
+          </button>
+        </form>
       )}
-      {tab === 'address' && (
-        <div className="card"><h3><Icon name="pin" /> عناويني</h3><p className="muted">شبين الكوم · شارع جمال عبد الناصر، عمارة 12، الدور 3</p><p className="muted">منوف · ميدان الساعة، عمارة 4</p></div>
-      )}
-      {tab === 'wish' && (
-        wish.length ? <div className="grid4">{wish.map((p) => <ProductCard key={p.id} p={p} />)}</div> : <div className="empty"><p>مفيش منتجات في المفضلة.</p></div>
+
+      {customer && (
+        <>
+          <div className="tabs">
+            <button className={tab === 'orders' ? 'on' : ''} onClick={() => setTab('orders')}>طلباتي</button>
+            <button className={tab === 'address' ? 'on' : ''} onClick={() => setTab('address')}>العناوين</button>
+            <button className={tab === 'wish' ? 'on' : ''} onClick={() => setTab('wish')}>المفضلة</button>
+          </div>
+          {error && <p className="hint bad">{error}</p>}
+          {tab === 'orders' && (
+            <div className="ord-list">
+              {me.orders.length === 0 && <p className="muted">مفيش طلبات لسه.</p>}
+              {me.orders.map((order) => (
+                <div className="ord" key={order.id}>
+                  <div className="ord-top"><b>{order.orderNo}</b><StatusPill status={order.status} /></div>
+                  <div className="ord-meta"><span>{money(order.total)}</span><span>{statusLabels[order.status] || order.status}</span></div>
+                  <div className="ord-actions">
+                    <Link to={`/track/${order.orderNo}`} className="link-btn">تتبع</Link>
+                    {['pending', 'confirmed', 'preparing', 'payment_review', 'whatsapp'].includes(order.status) && (
+                      <button className="link-btn bad" onClick={() => cancel(order.id)}>إلغاء الطلب</button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {tab === 'address' && (
+            <div className="card">
+              <h3><Icon name="pin" /> عناويني</h3>
+              {me.addresses.length === 0 ? <p className="muted">مفيش عناوين محفوظة.</p> : me.addresses.map((a) => (
+                <p className="muted" key={a.id}>{a.label ? `${a.label} · ` : ''}{a.area || ''} · {a.address}</p>
+              ))}
+            </div>
+          )}
+          {tab === 'wish' && (
+            wish.length ? <div className="grid4">{wish.map((p) => <ProductCard key={p.id} p={p} />)}</div> : <div className="empty"><p>مفيش منتجات في المفضلة.</p></div>
+          )}
+        </>
       )}
     </div>
   );

@@ -1,0 +1,765 @@
+{
+  "branches": [
+    {
+      "code": "shibin",
+      "name_ar": "فرع شبين الكوم",
+      "address_ar": "شارع جمال عبد الناصر",
+      "phone": "010 0000 0001"
+    },
+    {
+      "code": "menouf",
+      "name_ar": "فرع منوف",
+      "address_ar": "ميدان الساعة",
+      "phone": "010 0000 0002"
+    }
+  ],
+  "areas": [
+    {
+      "name_ar": "شبين الكوم",
+      "fee": 30,
+      "eta_minutes": 60,
+      "branch_code": "shibin"
+    },
+    {
+      "name_ar": "منوف",
+      "fee": 30,
+      "eta_minutes": 60,
+      "branch_code": "menouf"
+    },
+    {
+      "name_ar": "الباجور",
+      "fee": 40,
+      "eta_minutes": 90,
+      "branch_code": "bagour"
+    },
+    {
+      "name_ar": "قويسنا",
+      "fee": 40,
+      "eta_minutes": 90,
+      "branch_code": "quwesna"
+    },
+    {
+      "name_ar": "أشمون",
+      "fee": 45,
+      "eta_minutes": 120,
+      "branch_code": "ashmoun"
+    },
+    {
+      "name_ar": "تلا",
+      "fee": 45,
+      "eta_minutes": 120,
+      "branch_code": "tala"
+    }
+  ],
+  "categories": [
+    {
+      "id": "wash",
+      "name_ar": "منظفات الغسيل",
+      "sort": 0
+    },
+    {
+      "id": "dish",
+      "name_ar": "سائل الأطباق",
+      "sort": 1
+    },
+    {
+      "id": "floor",
+      "name_ar": "منظفات الأرضيات",
+      "sort": 2
+    },
+    {
+      "id": "paper",
+      "name_ar": "الورقيات",
+      "sort": 3
+    },
+    {
+      "id": "care",
+      "name_ar": "العناية الشخصية",
+      "sort": 4
+    },
+    {
+      "id": "beauty",
+      "name_ar": "مستحضرات تجميل",
+      "sort": 5
+    },
+    {
+      "id": "home",
+      "name_ar": "أدوات منزلية",
+      "sort": 6
+    }
+  ],
+  "products": [
+    {
+      "name_ar": "سائل غسيل الأطباق 500 مل",
+      "brand_ar": "ديفا",
+      "category_id": "dish",
+      "description_ar": "سائل مركز للأطباق، بيشيل الدهون من أول مرة وريحته ليمون منعشة. مناسب للأطباق والحلل.",
+      "image_url": "/img/p1.jpg",
+      "size_ar": "500 مل",
+      "sku": "DV-500",
+      "barcode": "6221031998712",
+      "price": 45,
+      "old_price": 55,
+      "stock": {
+        "shibin": 46,
+        "menouf": 28
+      }
+    },
+    {
+      "name_ar": "مسحوق غسيل أوتوماتيك 3 كجم",
+      "brand_ar": "أريال",
+      "category_id": "wash",
+      "description_ar": "مسحوق غسيل أوتوماتيك بتركيبة مركزة، بيشيل البقع الصعبة من أول غسلة والريحة بتفضل لحد أسبوع.",
+      "image_url": "/img/p2.jpg",
+      "size_ar": "3 كجم",
+      "sku": "AR-3KG-01",
+      "barcode": "6221031123457",
+      "price": 320,
+      "old_price": 375,
+      "stock": {
+        "shibin": 12,
+        "menouf": 4
+      }
+    },
+    {
+      "name_ar": "مناديل مبللة 80 منديل",
+      "brand_ar": "فاين",
+      "category_id": "paper",
+      "description_ar": "مناديل مبللة ناعمة على البشرة، مناسبة للمطبخ والاستخدام اليومي.",
+      "image_url": "/img/p3.jpg",
+      "size_ar": "80 منديل",
+      "sku": "FN-80",
+      "barcode": "6221031456789",
+      "price": 38,
+      "old_price": null,
+      "stock": {
+        "shibin": 7,
+        "menouf": 21
+      }
+    },
+    {
+      "name_ar": "منظف أرضيات 1 لتر",
+      "brand_ar": "بريل",
+      "category_id": "floor",
+      "description_ar": "منظف أرضيات بريحة منعشة، بيلمع البلاط والسيراميك من غير ما يسيبه لزج.",
+      "image_url": "/img/p4.jpg",
+      "size_ar": "1 لتر",
+      "sku": "BR-1L",
+      "barcode": "6221031223456",
+      "price": 62,
+      "old_price": 70,
+      "stock": {
+        "shibin": 19,
+        "menouf": 9
+      }
+    },
+    {
+      "name_ar": "مناديل مطبخ 2 رول",
+      "brand_ar": "كلينكس",
+      "category_id": "paper",
+      "description_ar": "مناديل مطبخ سميكة وماصة، بتستحمل الاستخدام في التنظيف وتجفيف الأيدي.",
+      "image_url": "/img/p5.jpg",
+      "size_ar": "2 رول",
+      "sku": "KL-2R",
+      "barcode": "6221031777888",
+      "price": 55,
+      "old_price": null,
+      "stock": {
+        "shibin": 34,
+        "menouf": 13
+      }
+    },
+    {
+      "name_ar": "صابون سائل للأيدي 500 مل",
+      "brand_ar": "لوكس",
+      "category_id": "care",
+      "description_ar": "صابون سائل لطيف على البشرة، بريحة عطرية خفيفة، مناسب للمطبخ والحمام.",
+      "image_url": "/img/p6.jpg",
+      "size_ar": "500 مل",
+      "sku": "LX-500",
+      "barcode": "6221031444555",
+      "price": 40,
+      "old_price": null,
+      "stock": {
+        "shibin": 11,
+        "menouf": 24
+      }
+    },
+    {
+      "name_ar": "كلور مبيض 1 لتر",
+      "brand_ar": "كلوركس",
+      "category_id": "floor",
+      "description_ar": "مبيض ومطهر للأسطح والأرضيات، بيقضي على الجراثيم والبقع الصعبة.",
+      "image_url": "/img/p4.jpg",
+      "size_ar": "1 لتر",
+      "sku": "CL-1L",
+      "barcode": "6221031666777",
+      "price": 28,
+      "old_price": null,
+      "stock": {
+        "shibin": 52,
+        "menouf": 37
+      }
+    },
+    {
+      "name_ar": "معطر أرضيات 2 لتر",
+      "brand_ar": "بريل",
+      "category_id": "floor",
+      "description_ar": "معطر ومنظف أرضيات بريحة تدوم، مناسب للاستخدام اليومي.",
+      "image_url": "/img/p1.jpg",
+      "size_ar": "2 لتر",
+      "sku": "BR-2L",
+      "barcode": "6221031888999",
+      "price": 95,
+      "old_price": null,
+      "stock": {
+        "shibin": 23,
+        "menouf": 16
+      }
+    },
+    {
+      "name_ar": "مناديل ورقية 550 منديل",
+      "brand_ar": "فاين",
+      "category_id": "paper",
+      "description_ar": "مناديل ورقية ناعمة، عبوة اقتصادية للبيت والسيارة.",
+      "image_url": "/img/p3.jpg",
+      "size_ar": "550 منديل",
+      "sku": "FN-550",
+      "barcode": "6221031333222",
+      "price": 42,
+      "old_price": null,
+      "stock": {
+        "shibin": 31,
+        "menouf": 18
+      }
+    },
+    {
+      "name_ar": "مسحوق غسيل عادي 5 كجم",
+      "brand_ar": "أريال",
+      "category_id": "wash",
+      "description_ar": "عبوة اقتصادية للعائلات الكبيرة، مناسبة للغسيل اليدوي والأوتوماتيك.",
+      "image_url": "/img/p2.jpg",
+      "size_ar": "5 كجم",
+      "sku": "AR-5KG",
+      "barcode": "6221031000111",
+      "price": 480,
+      "old_price": 540,
+      "stock": {
+        "shibin": 9,
+        "menouf": 6
+      }
+    },
+    {
+      "name_ar": "منظف زجاج 500 مل",
+      "brand_ar": "جف",
+      "category_id": "home",
+      "description_ar": "منظف زجاج ومرايا، بيسيب السطح لامع من غير خطوط.",
+      "image_url": "/img/p1.jpg",
+      "size_ar": "500 مل",
+      "sku": "JF-500",
+      "barcode": "6221031404040",
+      "price": 35,
+      "old_price": null,
+      "stock": {
+        "shibin": 44,
+        "menouf": 30
+      }
+    },
+    {
+      "name_ar": "شامبو 400 مل",
+      "brand_ar": "هيد آند شولدرز",
+      "category_id": "care",
+      "description_ar": "شامبو ضد القشرة، مناسب للاستخدام اليومي وللشعر الدهني.",
+      "image_url": "/img/p6.jpg",
+      "size_ar": "400 مل",
+      "sku": "HS-400",
+      "barcode": "6221031909090",
+      "price": 175,
+      "old_price": 195,
+      "stock": {
+        "shibin": 15,
+        "menouf": 8
+      }
+    },
+    {
+      "name_ar": "سائل غسيل أوتوماتيك 2.5 لتر",
+      "brand_ar": "بيرسيل",
+      "category_id": "wash",
+      "description_ar": "سائل غسيل مركز للأوتوماتيك، بيشيل البقع الصعبة وبيحافظ على لون الهدوم.",
+      "image_url": "/img/ph-tall.jpg",
+      "size_ar": "2.5 لتر",
+      "sku": "PR-25",
+      "barcode": "6221032011001",
+      "price": 135,
+      "old_price": 155,
+      "stock": {
+        "shibin": 38,
+        "menouf": 22
+      }
+    },
+    {
+      "name_ar": "مسحوق غسيل أوتوماتيك 6 كجم",
+      "brand_ar": "أريال",
+      "category_id": "wash",
+      "description_ar": "عبوة عائلية اقتصادية للأوتوماتيك، ريحة تدوم لحد أسبوع.",
+      "image_url": "/img/ph-box.jpg",
+      "size_ar": "6 كجم",
+      "sku": "AR-6KG-02",
+      "barcode": "6221032011002",
+      "price": 560,
+      "old_price": null,
+      "stock": {
+        "shibin": 6,
+        "menouf": 3
+      }
+    },
+    {
+      "name_ar": "جل غسيل للملابس الملونة 1.8 لتر",
+      "brand_ar": "ديفا",
+      "category_id": "wash",
+      "description_ar": "جل غسيل للهدوم الملونة، بيحافظ على اللون ومش بيبهت القماش.",
+      "image_url": "/img/ph-pump.jpg",
+      "size_ar": "1.8 لتر",
+      "sku": "DV-G18",
+      "barcode": "6221032011003",
+      "price": 115,
+      "old_price": null,
+      "stock": {
+        "shibin": 27,
+        "menouf": 14
+      }
+    },
+    {
+      "name_ar": "منعم أقمشة 1 لتر",
+      "brand_ar": "كومفورت",
+      "category_id": "wash",
+      "description_ar": "منعم أقمشة بريحة زهور، بيسيب الهدوم ناعمة ومكوية سهلة.",
+      "image_url": "/img/ph-tall.jpg",
+      "size_ar": "1 لتر",
+      "sku": "CM-1L",
+      "barcode": "6221032011004",
+      "price": 78,
+      "old_price": 89,
+      "stock": {
+        "shibin": 41,
+        "menouf": 25
+      }
+    },
+    {
+      "name_ar": "مبيض أكسجيني 1 كجم",
+      "brand_ar": "فانيش",
+      "category_id": "wash",
+      "description_ar": "مبيض أكسجيني آمن للألوان، بيشيل البقع من أول غسلة.",
+      "image_url": "/img/ph-box.jpg",
+      "size_ar": "1 كجم",
+      "sku": "VN-OX1",
+      "barcode": "6221032011005",
+      "price": 92,
+      "old_price": null,
+      "stock": {
+        "shibin": 18,
+        "menouf": 11
+      }
+    },
+    {
+      "name_ar": "سائل أطباق 1 لتر بريحة الليمون",
+      "brand_ar": "ديفا",
+      "category_id": "dish",
+      "description_ar": "سائل مركز للأطباق، بيرغّي كتير وبيشيل الدهون بسهولة.",
+      "image_url": "/img/ph-tall.jpg",
+      "size_ar": "1 لتر",
+      "sku": "DV-D1L",
+      "barcode": "6221032011006",
+      "price": 68,
+      "old_price": null,
+      "stock": {
+        "shibin": 52,
+        "menouf": 31
+      }
+    },
+    {
+      "name_ar": "سائل أطباق 750 مل بريحة التفاح",
+      "brand_ar": "فيري",
+      "category_id": "dish",
+      "description_ar": "سائل أطباق بريحة التفاح، لطيف على الإيد ومش بيجففها.",
+      "image_url": "/img/ph-pump.jpg",
+      "size_ar": "750 مل",
+      "sku": "FR-750",
+      "barcode": "6221032011007",
+      "price": 85,
+      "old_price": 99,
+      "stock": {
+        "shibin": 33,
+        "menouf": 19
+      }
+    },
+    {
+      "name_ar": "سائل أطباق 2.5 لتر اقتصادي",
+      "brand_ar": "ديفا",
+      "category_id": "dish",
+      "description_ar": "عبوة اقتصادية للمطبخ، تكفي البيت لمدة شهر تقريباً.",
+      "image_url": "/img/ph-tall.jpg",
+      "size_ar": "2.5 لتر",
+      "sku": "DV-D25",
+      "barcode": "6221032011008",
+      "price": 145,
+      "old_price": null,
+      "stock": {
+        "shibin": 14,
+        "menouf": 8
+      }
+    },
+    {
+      "name_ar": "أقراص غسالة أطباق 30 قرص",
+      "brand_ar": "فينيش",
+      "category_id": "dish",
+      "description_ar": "أقراص غسالة أطباق بكل مكوناتها، بتنضف وتلمع من غير شطف إضافي.",
+      "image_url": "/img/ph-box.jpg",
+      "size_ar": "30 قرص",
+      "sku": "FN-T30",
+      "barcode": "6221032011009",
+      "price": 310,
+      "old_price": 345,
+      "stock": {
+        "shibin": 9,
+        "menouf": 4
+      }
+    },
+    {
+      "name_ar": "منظف أرضيات 2 لتر لافندر",
+      "brand_ar": "بريل",
+      "category_id": "floor",
+      "description_ar": "منظف أرضيات بريحة اللافندر، بيلمع السيراميك من غير خطوط.",
+      "image_url": "/img/ph-tall.jpg",
+      "size_ar": "2 لتر",
+      "sku": "BR-L2",
+      "barcode": "6221032011010",
+      "price": 98,
+      "old_price": 110,
+      "stock": {
+        "shibin": 29,
+        "menouf": 17
+      }
+    },
+    {
+      "name_ar": "منظف أرضيات 1 لتر صنوبر",
+      "brand_ar": "أجاكس",
+      "category_id": "floor",
+      "description_ar": "منظف أرضيات قوي، بيرفع الدهون والأتربة من أول مرة.",
+      "image_url": "/img/p4.jpg",
+      "size_ar": "1 لتر",
+      "sku": "AJ-P1",
+      "barcode": "6221032011011",
+      "price": 58,
+      "old_price": null,
+      "stock": {
+        "shibin": 37,
+        "menouf": 21
+      }
+    },
+    {
+      "name_ar": "معطر ومطهر أرضيات 3 لتر",
+      "brand_ar": "كلوركس",
+      "category_id": "floor",
+      "description_ar": "مطهر ومعطر للأرضيات، بيقضي على الجراثيم ويسيب ريحة منعشة.",
+      "image_url": "/img/ph-tall.jpg",
+      "size_ar": "3 لتر",
+      "sku": "CL-A3",
+      "barcode": "6221032011012",
+      "price": 135,
+      "old_price": null,
+      "stock": {
+        "shibin": 16,
+        "menouf": 9
+      }
+    },
+    {
+      "name_ar": "مطهر أسطح 500 مل بخاخ",
+      "brand_ar": "ديتول",
+      "category_id": "floor",
+      "description_ar": "بخاخ مطهر للأسطح والمقابض، بيقضي على 99.9% من الجراثيم.",
+      "image_url": "/img/ph-spray.jpg",
+      "size_ar": "500 مل",
+      "sku": "DT-S500",
+      "barcode": "6221032011013",
+      "price": 75,
+      "old_price": 85,
+      "stock": {
+        "shibin": 24,
+        "menouf": 15
+      }
+    },
+    {
+      "name_ar": "منظف حمامات 750 مل",
+      "brand_ar": "هاربيك",
+      "category_id": "floor",
+      "description_ar": "منظف حمامات بيشيل الجير والصدأ من البلاط والحنفية.",
+      "image_url": "/img/ph-spray.jpg",
+      "size_ar": "750 مل",
+      "sku": "HB-B750",
+      "barcode": "6221032011014",
+      "price": 72,
+      "old_price": null,
+      "stock": {
+        "shibin": 22,
+        "menouf": 13
+      }
+    },
+    {
+      "name_ar": "مناديل مطبخ 4 رول",
+      "brand_ar": "كلينكس",
+      "category_id": "paper",
+      "description_ar": "مناديل مطبخ سميكة وماصة، 4 رول في العبوة.",
+      "image_url": "/img/p5.jpg",
+      "size_ar": "4 رول",
+      "sku": "KL-4R",
+      "barcode": "6221032011015",
+      "price": 95,
+      "old_price": 110,
+      "stock": {
+        "shibin": 19,
+        "menouf": 10
+      }
+    },
+    {
+      "name_ar": "مناديل ورقية 200 منديل علبة",
+      "brand_ar": "فاين",
+      "category_id": "paper",
+      "description_ar": "علبة مناديل ناعمة للسيارة والمكتب، 200 منديل.",
+      "image_url": "/img/ph-pouch.jpg",
+      "size_ar": "200 منديل",
+      "sku": "FN-200",
+      "barcode": "6221032011016",
+      "price": 28,
+      "old_price": null,
+      "stock": {
+        "shibin": 64,
+        "menouf": 38
+      }
+    },
+    {
+      "name_ar": "مناديل مبللة 120 منديل",
+      "brand_ar": "فاين",
+      "category_id": "paper",
+      "description_ar": "مناديل مبللة بخلاصة الصبار، لطيفة على البشرة.",
+      "image_url": "/img/p3.jpg",
+      "size_ar": "120 منديل",
+      "sku": "FN-W120",
+      "barcode": "6221032011017",
+      "price": 52,
+      "old_price": null,
+      "stock": {
+        "shibin": 31,
+        "menouf": 18
+      }
+    },
+    {
+      "name_ar": "مناديل سفرة 100 منديل",
+      "brand_ar": "زينة",
+      "category_id": "paper",
+      "description_ar": "مناديل سفرة ورقية، 2 طبقة، مناسبة للاستخدام اليومي.",
+      "image_url": "/img/ph-pouch.jpg",
+      "size_ar": "100 منديل",
+      "sku": "ZN-100",
+      "barcode": "6221032011018",
+      "price": 22,
+      "old_price": null,
+      "stock": {
+        "shibin": 70,
+        "menouf": 42
+      }
+    },
+    {
+      "name_ar": "أكياس قمامة 30 كيس كبير",
+      "brand_ar": "كلينكس",
+      "category_id": "paper",
+      "description_ar": "أكياس قمامة سميكة بمقاس كبير، 30 كيس.",
+      "image_url": "/img/ph-roll.jpg",
+      "size_ar": "30 كيس",
+      "sku": "KL-B30",
+      "barcode": "6221032011019",
+      "price": 48,
+      "old_price": null,
+      "stock": {
+        "shibin": 26,
+        "menouf": 14
+      }
+    },
+    {
+      "name_ar": "شامبو ضد القشرة 700 مل",
+      "brand_ar": "هيد آند شولدرز",
+      "category_id": "care",
+      "description_ar": "شامبو ضد القشرة للاستخدام اليومي، مناسب للشعر الدهني.",
+      "image_url": "/img/ph-tall.jpg",
+      "size_ar": "700 مل",
+      "sku": "HS-700",
+      "barcode": "6221032011020",
+      "price": 235,
+      "old_price": 265,
+      "stock": {
+        "shibin": 12,
+        "menouf": 7
+      }
+    },
+    {
+      "name_ar": "صابون سائل استحمام 1 لتر",
+      "brand_ar": "لايف بوي",
+      "category_id": "care",
+      "description_ar": "جل استحمام بريحة منعشة، لطيف على البشرة.",
+      "image_url": "/img/ph-pump.jpg",
+      "size_ar": "1 لتر",
+      "sku": "LB-1L",
+      "barcode": "6221032011021",
+      "price": 125,
+      "old_price": null,
+      "stock": {
+        "shibin": 20,
+        "menouf": 12
+      }
+    },
+    {
+      "name_ar": "معجون أسنان 100 مل",
+      "brand_ar": "سيجنال",
+      "category_id": "care",
+      "description_ar": "معجون أسنان بالفلورايد، حماية من التسوس ونفس منعش.",
+      "image_url": "/img/ph-tube.jpg",
+      "size_ar": "100 مل",
+      "sku": "SG-100",
+      "barcode": "6221032011022",
+      "price": 38,
+      "old_price": null,
+      "stock": {
+        "shibin": 45,
+        "menouf": 27
+      }
+    },
+    {
+      "name_ar": "مزيل عرق رول أون 50 مل",
+      "brand_ar": "ريكسونا",
+      "category_id": "care",
+      "description_ar": "مزيل عرق رول أون، حماية 48 ساعة.",
+      "image_url": "/img/ph-tube.jpg",
+      "size_ar": "50 مل",
+      "sku": "RX-R50",
+      "barcode": "6221032011023",
+      "price": 65,
+      "old_price": 75,
+      "stock": {
+        "shibin": 28,
+        "menouf": 16
+      }
+    },
+    {
+      "name_ar": "كريم مرطب لليدين 75 مل",
+      "brand_ar": "نيفيا",
+      "category_id": "beauty",
+      "description_ar": "كريم مرطب لليدين بخلاصة الجليسرين، بيمتص بسرعة.",
+      "image_url": "/img/ph-jar.jpg",
+      "size_ar": "75 مل",
+      "sku": "NV-H75",
+      "barcode": "6221032011024",
+      "price": 55,
+      "old_price": null,
+      "stock": {
+        "shibin": 34,
+        "menouf": 20
+      }
+    },
+    {
+      "name_ar": "كريم أساس سائل 30 مل",
+      "brand_ar": "مايبيلين",
+      "category_id": "beauty",
+      "description_ar": "كريم أساس سائل بتغطية متوسطة، متاح بدرجة بيج فاتح.",
+      "image_url": "/img/ph-pump.jpg",
+      "size_ar": "30 مل",
+      "sku": "MB-F30",
+      "barcode": "6221032011025",
+      "price": 280,
+      "old_price": 320,
+      "stock": {
+        "shibin": 7,
+        "menouf": 4
+      }
+    },
+    {
+      "name_ar": "ماسكارا حجم كثيف 10 مل",
+      "brand_ar": "بورجوا",
+      "category_id": "beauty",
+      "description_ar": "ماسكارا لتكثيف الرموش، مقاومة للتلطخ طول اليوم.",
+      "image_url": "/img/ph-box.jpg",
+      "size_ar": "10 مل",
+      "sku": "BR-M10",
+      "barcode": "6221032011026",
+      "price": 175,
+      "old_price": null,
+      "stock": {
+        "shibin": 11,
+        "menouf": 6
+      }
+    },
+    {
+      "name_ar": "أحمر شفاه مطفي",
+      "brand_ar": "لوريال",
+      "category_id": "beauty",
+      "description_ar": "أحمر شفاه مطفي بثبات طويل، درجة نود.",
+      "image_url": "/img/ph-tube.jpg",
+      "size_ar": "3.5 جم",
+      "sku": "LR-L35",
+      "barcode": "6221032011027",
+      "price": 210,
+      "old_price": 240,
+      "stock": {
+        "shibin": 9,
+        "menouf": 5
+      }
+    },
+    {
+      "name_ar": "ليفة غسيل أطباق 3 قطع",
+      "brand_ar": "سكوتش برايت",
+      "category_id": "home",
+      "description_ar": "ليفة غسيل أطباق خشن من ناحية وناعم من ناحية، 3 قطع.",
+      "image_url": "/img/ph-pouch.jpg",
+      "size_ar": "3 قطع",
+      "sku": "SC-S3",
+      "barcode": "6221032011028",
+      "price": 32,
+      "old_price": null,
+      "stock": {
+        "shibin": 48,
+        "menouf": 29
+      }
+    },
+    {
+      "name_ar": "قفازات تنظيف مقاس وسط",
+      "brand_ar": "رويال",
+      "category_id": "home",
+      "description_ar": "قفازات تنظيف مطاطية لحماية اليدين من المنظفات.",
+      "image_url": "/img/ph-box.jpg",
+      "size_ar": "زوج",
+      "sku": "RY-G1",
+      "barcode": "6221032011029",
+      "price": 26,
+      "old_price": null,
+      "stock": {
+        "shibin": 39,
+        "menouf": 23
+      }
+    },
+    {
+      "name_ar": "شنطة تسوق قماش متينة",
+      "brand_ar": "السفير",
+      "category_id": "home",
+      "description_ar": "شنطة تسوق قماش متينة، صديقة للبيئة وقابلة للغسيل.",
+      "image_url": "/img/ph-pouch.jpg",
+      "size_ar": "مقاس كبير",
+      "sku": "SF-B1",
+      "barcode": "6221032011030",
+      "price": 45,
+      "old_price": null,
+      "stock": {
+        "shibin": 60,
+        "menouf": 35
+      }
+    }
+  ]
+}
