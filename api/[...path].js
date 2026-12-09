@@ -114,8 +114,11 @@ async function handler(req, res) {
 
   try {
     // مسار الطلب من غير /api / the route path without the /api prefix
+    // Vercel بيحول كل /api/* لـ /api/gateway?__p=المسار، فبنقرأ المسار من __p لو موجود.
+    // Vercel rewrites every /api/* to /api/gateway?__p=<path>, so read it from there.
     const fullUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-    const path = fullUrl.pathname.replace(/^\/api\/?/, '').replace(/\/+$/, '');
+    const forwardedPath = fullUrl.searchParams.get('__p');
+    const path = String(forwardedPath || fullUrl.pathname.replace(/^\/api\/?/, '')).replace(/\/+$/, '');
 
     if (!path) {
       sendJson(res, 200, { ok: true, service: 'EL SAFEER API', version: '1.0.0' });
