@@ -1,33 +1,107 @@
-# EL SAFEER Web
+# السفير / EL SAFEER — الموقع كامل (فرونت + باك اند)
 
-Front-end storefront for EL SAFEER (React 18 + webpack 5 + Babel). Data is kept in the browser (demo, no backend).
+متجر إلكتروني كامل: واجهة React 18 + webpack 5، وباك اند Node/PostgreSQL على Vercel.
+A complete shop: React 18 + webpack 5 front-end, with a Node/PostgreSQL backend on Vercel.
 
-The toolchain is **pure JavaScript**: no esbuild, no Rollup native binary, no SWC, no node-gyp builds.
-That means `npm install` and `npm start` run under Windows Smart App Control.
+---
 
-## Run locally
+## 1) إيه اللي موجود / what is inside
+
+| الجزء | المكان | الوظيفة |
+| --- | --- | --- |
+| قاعدة البيانات | `db/schema.sql` | كل الجداول: الفروع، مناطق التوصيل، الأقسام، المنتجات، الأحجام والباركود، المخزون لكل فرع، حركة المخزون، المستخدمين، المندوبين، العملاء، الجلسات، العناوين، كوبونات، الطلبات، بنود الطلب، سجل الطلب، التقييمات، الإعدادات، سجل العمليات (audit)، محاولات الدخول |
+| الـAPI | `api/` | كل الـendpoints تحت `/api/*` (كتالوج، طلبات، تتبع، تقييمات، حساب العميل، لوحة التحكم) |
+| الواجهة | `src/` | المتجر، صفحة المنتج، السلة، الدفع، تتبع الطلب، حساب العميل، لوحة التحكم |
+| التهيئة | `scripts/seed.mjs` | بينشئ الجداول ويحط البيانات الأساسية (42 منتج، 6 مناطق، فرعين، مندوبين، كوبون، حساب المالك) |
+| الاختبارات | `test/api.test.mjs` | 16 اختبار على قاعدة بيانات حقيقية مؤقتة (PGlite) |
+| سيرفر محلي | `server/dev.mjs` | بيشغل الـAPI والواجهة على بورت واحد مع داتابيز محلية |
+
+### المميزات / features
+- كتالوج بمنتجات وأحجام وباركود، بحث عربي (بيتجاهل الهمزات والتشكيل)، فلترة بالقسم، ترتيب بالسعر.
+- مخزون منفصل لكل فرع، تنبيهات مخزون قليل، بحث بالباركود من اللوحة.
+- طلب أونلاين (كاش أو إنستاباي) بحساب السعر والتوصيل من السيرفر (مش من المتصفح).
+- **المخزون بيتخصم بس لما الموظف يأكد الطلب**، ومش بيتخصم مرتين لو اتأكد تاني.
+- تعديل الطلب مسموح لحد ما يخرج مع المندوب، وبعدها الطلب مقفول. العميل يقدر يلغي قبل الخروج.
+- تتبع الطلب برقم الطلب + رقم التليفون.
+- لوحة تحكم: إحصائيات، طلبات، تغيير حالة، تعيين مندوب، طباعة فاتورة (A4 و 80mm)، منتجات ومخزون، تقييمات (موافقة/رفض)، مندوبين، مناطق وأسعار توصيل، إعدادات، مستخدمين وصلاحيات، تصدير/استيراد Excel-CSV.
+- أمان: باسوردات scrypt، 2FA إجباري للمالك والأدمن، جلسات HttpOnly، حماية CSRF، تحديد محاولات الدخول، سجل عمليات، رؤوس أمان (CSP، nosniff، HSTS)، وكل الاستعلامات parameterized.
+
+---
+
+## 2) التشغيل محليًا / run locally
+
+محتاج Node 20 أو أحدث.
+You need Node 20 or newer.
 
 ```bash
-npm install
-npm start        # http://localhost:5173  (opens your browser)
+npm install          # تنزيل المكتبات / install packages
+npm run build        # بناء الواجهة / build the front-end into dist/
+npm start            # سيرفر محلي على http://localhost:5173
 ```
 
-## Build
+- أول تشغيل بيعمل داتابيز محلية جوه المجلد `PGLITE_DIR` (افتراضي `/tmp/elsafeer-db`) وبيحط البيانات الأساسية تلقائيًا.
+  On first start it creates a local database and seeds it automatically.
+- الدخول للوحة: `http://localhost:5173/admin` — المستخدم `kareem` والباسورد اللي في `OWNER_PASSWORD` (افتراضيًا في التطوير `LocalDev12345!`). أول دخول بيطلب تفعيل 2FA.
+- لو حبيت تعيد التهيئة من الأول: امسح مجلد الداتابيز وشغل `npm start` تاني، أو `npm run seed`.
+- الاختبارات: `npm test`
 
+---
+
+## 3) متغيرات البيئة / environment variables
+
+| المتغير | إجباري | الوصف |
+| --- | --- | --- |
+| `DATABASE_URL` | أيوه في الإنتاج | رابط PostgreSQL (Supabase/Neon). لو مش موجود بيشتغل على PGlite المحلي |
+| `PG_SCHEMA` | لا | اسم السكيما (افتراضي `elsafeer`) |
+| `APP_SECRET` | أيوه | مفتاح تشفير الجلسات وأسرار الـ2FA (32 حرف عشوائي على الأقل) |
+| `OWNER_USERNAME` | لا | اسم مستخدم المالك (افتراضي `kareem`) |
+| `OWNER_PASSWORD` | لا | باسورد المالك وقت التهيئة بس |
+| `PGSSL` | لا | `off` لو الداتابيز مش بتدعم SSL |
+| `ALLOW_INSECURE_COOKIES` | لا | للتطوير المحلي على http بس |
+
+توليد `APP_SECRET`:
 ```bash
-npm run build    # production output in dist/
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-## Deploy
+---
 
-Deploys on Vercel as a static site (`vercel.json`: build `npm run build`, output `dist`, all routes rewritten to `index.html`).
+## 4) النشر على Vercel / deploy
 
-Routes: `/` (store), `/products`, `/product/:id`, `/cart`, `/checkout`, `/track`, `/account`, `/admin` (admin panel, no public link by design).
+1. اربط الريبو `Kareemmohamed7/elsafeer-web` بمشروع Vercel (Framework Preset: Other).
+2. في Settings ← Environment Variables ضيف `DATABASE_URL` و `PG_SCHEMA=elsafeer` و `APP_SECRET`.
+3. جهّز الداتابيز مرة واحدة: شغل `npm run seed` من جهازك ومعاه `DATABASE_URL`، أو الصق `db/schema.sql` + بيانات البداية في SQL Editor بتاع Supabase.
+4. اعمل Redeploy. الموقع بيبقى على `https://elsafeer-web.vercel.app`.
 
-## Logo assets (`public/img/`)
+`vercel.json` بيبني الواجهة في `dist` وبيوجه كل المسارات لـ`index.html` ما عدا `/api/*`.
 
-- `logo.svg` - full lockup (arch mark + السفير + EL SAFEER)
-- `logo-mark.svg` / `logo-mark-white.svg` - the mark alone (green / white)
-- `favicon.svg` - favicon (white mark on green)
+---
 
-Brand green `#0B5D4F` (deep `#073F36`, mid `#0F725F`) is used for the header, hero and CSS variables.
+## 5) الأمان / security notes
+
+- باسوردات: scrypt بملح عشوائي ومقارنة ثابتة الوقت.
+- 2FA: TOTP (Google Authenticator)، السر متشفر AES-256-GCM بمفتاح `APP_SECRET`. المالك والأدمن لازم يفعّلوه.
+- جلسات: توكن عشوائي، بيتخزن كـhash بس، كوكي HttpOnly + SameSite، 12 ساعة للموظفين و30 يوم للعملاء.
+- CSRF: كل الطلبات اللي بتكتب لازم تكون من نفس الدومين.
+- تحديد محاولات: الدخول (فاشلة بس)، التقييمات، الطلبات، دخول العملاء.
+- صلاحيات: `owner` / `admin` / `staff`، والعمليات الحساسة (المستخدمين والإعدادات) للمالك بس.
+- سجل عمليات: كل تغيير مهم بيتسجل في `audit_log` (مين، إمتى، إيه، ومن أنهي IP).
+- الدفع كاش أو إنستاباي بس، ومفيش أي بيانات كروت بتتخزن.
+
+---
+
+## 6) الأقسام والمنتجات / catalog
+
+7 أقسام و42 منتج تجريبي في `db/seed-data.json` (نفس بيانات الواجهة القديمة): منظفات الغسيل، سائل الأطباق، منظفات الأرضيات، الورقيات، العناية الشخصية، مستحضرات تجميل، أدوات منزلية.
+
+تعديل المنتجات بعد النشر: من اللوحة (منتجات ← تعديل/إضافة/مخزون) أو استيراد ملف CSV من نفس الصفحة.
+
+---
+
+## 7) اللوجو / logo assets (`public/img/`)
+
+- `logo.svg` — الشعار كامل (العلامة + السفير + EL SAFEER)
+- `logo-mark.svg` / `logo-mark-white.svg` — العلامة لوحدها (أخضر / أبيض)
+- `favicon.svg` — أيقونة المتصفح
+
+الأخضر الأساسي `#0B5D4F` (غامق `#073F36`، متوسط `#0F725F`).
