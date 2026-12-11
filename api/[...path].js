@@ -54,6 +54,7 @@ const ROUTES = [
   ['GET', 'admin/products', adminRoutes.listProducts],
   ['POST', 'admin/products', adminRoutes.createProduct],
   ['PATCH', 'admin/products/:id', adminRoutes.patchProduct],
+  ['DELETE', 'admin/products/:id', adminRoutes.deleteProduct],
   ['POST', 'admin/products/:id/variants', adminRoutes.addVariant],
   ['PATCH', 'admin/variants/:id', adminRoutes.patchVariant],
   ['PATCH', 'admin/stock', adminRoutes.setStock],

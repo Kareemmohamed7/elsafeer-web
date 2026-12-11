@@ -97,6 +97,8 @@ export const adminProducts = (params = {}) => {
   Object.entries(params).forEach(([key, value]) => { if (value) query.set(key, value); });
   return request(`admin/products${query.toString() ? `?${query}` : ''}`);
 };
+export const adminCreateProduct = (payload) => request('admin/products', { method: 'POST', body: payload });
+export const adminDeleteProduct = (id) => request(`admin/products/${id}`, { method: 'DELETE' });
 export const adminSetStock = (payload) => request('admin/stock', { method: 'PATCH', body: payload });
 export const adminReviews = (status = 'pending') => request(`admin/reviews?status=${status}`);
 export const adminModerateReview = (id, status) => request(`admin/reviews/${id}`, { method: 'PATCH', body: { status } });

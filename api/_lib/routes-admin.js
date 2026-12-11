@@ -428,7 +428,12 @@ async function createProduct({ session, body, ip }) {
     );
     const productId = rows[0].id;
     for (const variant of variants) {
-      await insertVariant(q, productId, variant);
+      const variantId = await insertVariant(q, productId, variant);
+      // الرصيد الافتتاحي لكل فرع وقت الإضافة / opening stock per branch
+      const lines = Array.isArray(variant.stock) ? variant.stock : [];
+      for (const line of lines) {
+        await setOpeningStock(q, variantId, line, session.userId);
+      }
     }
     return productId;
   });
@@ -449,6 +454,26 @@ async function insertVariant(q, productId, variant) {
     [productId, size, sku, code, price, oldPrice]
   );
   return rows[0].id;
+}
+
+// رصيد افتتاحي لمنتج جديد في فرع واحد / opening stock for one branch of a new product
+async function setOpeningStock(q, variantId, line, userId) {
+  const branchId = int(line && line.branchId, { required: true, min: 1, field: 'الفرع' });
+  const qty = int(line && line.qty, { min: 0, max: 1000000, field: 'الكمية' }) || 0;
+  const branch = await q('SELECT id FROM branches WHERE id = $1', [branchId]);
+  if (!branch.length) throw new HttpError(400, 'bad_branch', 'الفرع مش موجود');
+  await q(
+    `INSERT INTO stock (variant_id, branch_id, qty, updated_at) VALUES ($1,$2,$3,now())
+     ON CONFLICT (variant_id, branch_id) DO UPDATE SET qty = $3, updated_at = now()`,
+    [variantId, branchId, qty]
+  );
+  if (qty > 0) {
+    await q(
+      `INSERT INTO stock_movements (variant_id, branch_id, delta, reason, actor_user_id, note)
+       VALUES ($1,$2,$3,'receive',$4,$5)`,
+      [variantId, branchId, qty, userId, 'رصيد افتتاحي']
+    );
+  }
 }
 
 async function patchProduct({ session, params, body, ip }) {
@@ -503,6 +528,47 @@ async function addVariant({ session, params, body, ip }) {
   const variantId = await withTransaction((q) => insertVariant(q, productId, body));
   await auth.audit({ session, action: 'variant.create', entity: 'product', entityId: productId, detail: body, ip });
   return { status: 201, body: { ok: true, id: variantId } };
+}
+
+// ---------------------------------------------------------------------------
+// حذف منتج / delete a product
+// المنتج اللي دخل في طلبات مش بنمسحه (ده بيكسر سجل الطلبات)، بنوقفه بدل كده
+// وبيختفي من المتجر. اللي لسه مطلوبش بيتشال نهائي مع أحجامه ومخزونه.
+// A product that appears in orders is not deleted (that would break order
+// history): it is hidden from the shop instead. Anything never ordered is
+// removed for good, together with its sizes and stock.
+// ---------------------------------------------------------------------------
+async function deleteProduct({ session, params, ip }) {
+  auth.requireStaff(session, ['owner', 'admin']);
+  const id = int(params.id, { required: true, min: 1 });
+  const product = await one('SELECT id, name_ar FROM products WHERE id = $1', [id]);
+  if (!product) throw new HttpError(404, 'not_found', 'المنتج مش موجود');
+
+  const used = await one(
+    `SELECT 1 FROM order_items oi
+       JOIN product_variants v ON v.id = oi.variant_id
+      WHERE v.product_id = $1
+      LIMIT 1`,
+    [id]
+  );
+
+  if (used) {
+    await query('UPDATE products SET is_active = false, updated_at = now() WHERE id = $1', [id]);
+    await query('UPDATE product_variants SET is_active = false, updated_at = now() WHERE product_id = $1', [id]);
+    await auth.audit({ session, action: 'product.deactivate', entity: 'product', entityId: id, detail: { name: product.name_ar }, ip });
+    return {
+      status: 200,
+      body: {
+        ok: true, deleted: false, deactivated: true,
+        message: 'المنتج عليه طلبات قديمة، فاتوقف ومش هيظهر في المتجر. سجل الطلبات زي ما هو.',
+      },
+    };
+  }
+
+  // الحذف النهائي: الأحجام والمخزون وحركاته بيتشالوا مع المنتج (cascade)
+  await query('DELETE FROM products WHERE id = $1', [id]);
+  await auth.audit({ session, action: 'product.delete', entity: 'product', entityId: id, detail: { name: product.name_ar }, ip });
+  return { status: 200, body: { ok: true, deleted: true, message: 'المنتج اتمسح خلاص' } };
 }
 
 // ---------------------------------------------------------------------------
@@ -913,7 +979,7 @@ module.exports = {
   totpSetup, totpEnable, totpDisable,
   stats, lowStock,
   listOrders, getOrderDetail, patchOrder, orderInvoice,
-  listProducts, createProduct, patchProduct, patchVariant, addVariant,
+  listProducts, createProduct, patchProduct, deleteProduct, patchVariant, addVariant,
   setStock, stockAlerts,
   listReviewsAdmin, patchReview,
   listDrivers, createDriver, patchDriver,

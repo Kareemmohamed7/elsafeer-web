@@ -402,6 +402,87 @@ test('CSV export and import round-trip', async () => {
   assert.equal(catalog.json.products[0].price, 99);
 });
 
+test('admin adds a product with opening stock, and deletes it', async () => {
+  const cookie = await ownerLogin();
+  const catalog = await call('GET', 'catalog');
+  const branches = catalog.json.branches;
+
+  const created = await call('POST', 'admin/products', {
+    cookie,
+    body: {
+      name: 'منتج تجربة الإضافة',
+      brand: 'براند تجربة',
+      categoryId: 'home',
+      variants: [{
+        size: '1 لتر',
+        barcode: '6229000000011',
+        price: 77,
+        stock: branches.map((b) => ({ branchId: b.id, qty: 5 })),
+      }],
+    },
+  });
+  assert.equal(created.status, 201, created.text);
+
+  // بيظهر في المتجر بمخزون الفرع الافتتاحي / shows in the shop with its opening stock
+  const found = await call('GET', 'catalog?q=منتج تجربة الإضافة');
+  assert.equal(found.json.products.length, 1, found.text);
+  assert.equal(found.json.products[0].price, 77);
+  assert.equal(found.json.products[0].stock, 5);
+
+  // الحذف النهائي / hard delete
+  const removed = await call('DELETE', `admin/products/${created.json.id}`, { cookie });
+  assert.equal(removed.status, 200, removed.text);
+  assert.equal(removed.json.deleted, true);
+  const after = await call('GET', 'catalog?q=منتج تجربة الإضافة');
+  assert.equal(after.json.products.length, 0);
+
+  const again = await call('DELETE', `admin/products/${created.json.id}`, { cookie });
+  assert.equal(again.status, 404);
+});
+
+test('a product that is on an order is hidden instead of deleted', async () => {
+  const cookie = await ownerLogin();
+  const catalog = await call('GET', 'catalog');
+  const created = await call('POST', 'admin/products', {
+    cookie,
+    body: {
+      name: 'منتج عليه طلب',
+      brand: 'تجربة',
+      categoryId: 'home',
+      variants: [{
+        size: '1 قطعة', barcode: '6229000000022', price: 50,
+        stock: [{ branchId: catalog.json.branches[0].id, qty: 3 }],
+      }],
+    },
+  });
+  assert.equal(created.status, 201, created.text);
+
+  const withProduct = await call('GET', 'catalog?q=منتج عليه طلب');
+  const variantId = withProduct.json.products[0].variants[0].id;
+  const order = await call('POST', 'orders', {
+    body: {
+      items: [{ variantId, qty: 1 }],
+      name: 'عميل تجربة الحذف',
+      phone: '01099998888',
+      areaId: catalog.json.areas[0].id,
+      address: 'عنوان تجربة الحذف 5',
+      paymentMethod: 'cash',
+    },
+  });
+  assert.equal(order.status, 201, order.text);
+
+  const removed = await call('DELETE', `admin/products/${created.json.id}`, { cookie });
+  assert.equal(removed.status, 200, removed.text);
+  assert.equal(removed.json.deleted, false);
+  assert.equal(removed.json.deactivated, true);
+
+  // اختفى من المتجر، والطلب لسه زي ما هو / gone from the shop, the order stays
+  const after = await call('GET', 'catalog?q=منتج عليه طلب');
+  assert.equal(after.json.products.length, 0);
+  const orders = await call('GET', 'admin/orders?limit=5', { cookie });
+  assert.equal(orders.status, 200);
+});
+
 test('invoice prints in A4 and thermal formats', async () => {
   const cookie = await ownerLogin();
   const orders = await call('GET', 'admin/orders?limit=1', { cookie });

@@ -10,10 +10,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { BrandMark, Icon, StatusPill } from '../components';
 import { money, statusLabels } from '../data';
+import { useStore } from '../store';
 import {
   adminLogin, adminLoginTotp, adminLogout, adminMe, adminTotpSetup, adminTotpEnable,
-  adminStats, adminOrders, adminOrder, adminUpdateOrder, adminProducts, adminSetStock,
-  adminReviews, adminModerateReview, adminDrivers, downloadCsv, importProductsCsv,
+  adminStats, adminOrders, adminOrder, adminUpdateOrder, adminProducts, adminCreateProduct,
+  adminDeleteProduct, adminSetStock, adminReviews, adminModerateReview, adminDrivers,
+  downloadCsv, importProductsCsv,
 } from '../api';
 
 // ---------------------------------------------------------------------------
@@ -356,14 +358,63 @@ export function AdminOrders() {
 // المنتجات والمخزون / products and stock
 // ---------------------------------------------------------------------------
 export function AdminProducts() {
+  const { categories, branches } = useStore();
   const [products, setProducts] = useState([]);
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [importResult, setImportResult] = useState(null);
+  const [showForm, setShowForm] = useState(false);       // الفورم مفتوح ولا لأ
+  const [saving, setSaving] = useState(false);
+  const [confirmId, setConfirmId] = useState(null);      // منتج مستني تأكيد الحذف
+  const [form, setForm] = useState({ name: '', brand: '', categoryId: '', size: '', barcode: '', price: '', stock: {} });
 
   const load = () => adminProducts({ q }).then((data) => setProducts(data.products)).catch((err) => setError(err.message));
   useEffect(() => { load(); }, [q]);
+
+  // فتح فورم فاضي لكل منتج جديد / open a clean form for a new product
+  const openForm = () => {
+    setForm({ name: '', brand: '', categoryId: categories[0] ? categories[0].id : '', size: '', barcode: '', price: '', stock: {} });
+    setError(''); setMessage(''); setConfirmId(null); setShowForm(true);
+  };
+  const closeForm = () => { setShowForm(false); setError(''); };
+  const setField = (key, value) => setForm((current) => ({ ...current, [key]: value }));
+  const setStockField = (branchId, value) => setForm((current) => ({ ...current, stock: { ...current.stock, [branchId]: value } }));
+
+  // حفظ المنتج: نفس endpoint المنتجات ونفس التحقق اللي بيستخدمه الاستيراد
+  // save through the same products endpoint (and the same validation) as import
+  const saveProduct = async (event) => {
+    event.preventDefault();
+    setSaving(true); setError(''); setMessage('');
+    try {
+      const stock = branches.map((branch) => ({ branchId: branch.id, qty: Number(form.stock[branch.id] || 0) }));
+      await adminCreateProduct({
+        name: form.name,
+        brand: form.brand,
+        categoryId: form.categoryId,
+        variants: [{ size: form.size, barcode: form.barcode, price: form.price, stock }],
+      });
+      setShowForm(false);
+      setMessage('المنتج اتضاف. تقدر تعدل مخزون أي فرع من الجدول تحت.');
+      load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // حذف منتج بعد تأكيد / delete a product after an inline confirm
+  const removeProduct = async (product) => {
+    setConfirmId(null); setError(''); setMessage('');
+    try {
+      const result = await adminDeleteProduct(product.id);
+      setMessage(result.message || 'المنتج اتمسح');
+      load();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   // تعديل كمية المخزون / set a stock quantity
   const editStock = async (variantId, branchId, current) => {
@@ -400,6 +451,7 @@ export function AdminProducts() {
         <div><h1>المنتجات والمخزون</h1><p className="muted small">{products.length} منتج · الباركود فريد لكل حجم</p></div>
         <div className="atop-r">
           <label className="sel wide-sel"><Icon name="search" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="امسح أو اكتب الباركود" aria-label="بحث بالباركود" /></label>
+          <button className="btn btn-primary" type="button" onClick={openForm}><Icon name="plus" />إضافة منتج</button>
         </div>
       </div>
 
@@ -412,6 +464,58 @@ export function AdminProducts() {
         </label>
       </div>
 
+      {showForm && (
+        <form className="panel add-form" onSubmit={saveProduct}>
+          <div className="ph">
+            <h3>إضافة منتج</h3>
+            <button className="link-btn" type="button" onClick={closeForm}>إلغاء</button>
+          </div>
+          <div className="pform">
+            <div className="field full">
+              <label htmlFor="p-name">اسم المنتج</label>
+              <input id="p-name" value={form.name} onChange={(e) => setField('name', e.target.value)} placeholder="سائل غسيل الأطباق 1 لتر" required />
+            </div>
+            <div className="field">
+              <label htmlFor="p-brand">البراند</label>
+              <input id="p-brand" value={form.brand} onChange={(e) => setField('brand', e.target.value)} placeholder="ديفا" />
+            </div>
+            <div className="field">
+              <label htmlFor="p-cat">القسم</label>
+              <select id="p-cat" value={form.categoryId} onChange={(e) => setField('categoryId', e.target.value)}>
+                {categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="p-size">الحجم / الوحدة</label>
+              <input id="p-size" value={form.size} onChange={(e) => setField('size', e.target.value)} placeholder="1 لتر" />
+            </div>
+            <div className="field">
+              <label htmlFor="p-barcode">الباركود</label>
+              <input id="p-barcode" value={form.barcode} onChange={(e) => setField('barcode', e.target.value)} placeholder="6221031000000" inputMode="numeric" />
+            </div>
+            <div className="field">
+              <label htmlFor="p-price">السعر (ج.م)</label>
+              <input id="p-price" type="number" min="0" step="0.01" value={form.price} onChange={(e) => setField('price', e.target.value)} placeholder="45" required />
+            </div>
+            <div className="field full">
+              <label>الكمية الافتتاحية في كل فرع</label>
+              <div className="pstock">
+                {branches.map((branch) => (
+                  <div className="field" key={branch.id}>
+                    <label htmlFor={`p-stock-${branch.id}`}>{branch.name_ar}</label>
+                    <input id={`p-stock-${branch.id}`} type="number" min="0" step="1" value={form.stock[branch.id] || ''} onChange={(e) => setStockField(branch.id, e.target.value)} placeholder="0" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="pform-actions">
+            <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? '...' : 'حفظ المنتج'}</button>
+            <button className="btn btn-ghost" type="button" onClick={closeForm}>إلغاء</button>
+          </div>
+        </form>
+      )}
+
       {message && <p className="hint ok">{message}</p>}
       {error && <p className="hint bad">{error}</p>}
       {importResult && (
@@ -423,7 +527,7 @@ export function AdminProducts() {
 
       <div className="panel table-wrap">
         <table className="tbl">
-          <thead><tr><th>المنتج / الحجم</th><th>الباركود</th><th>السعر</th><th>المخزون</th></tr></thead>
+          <thead><tr><th>المنتج / الحجم</th><th>الباركود</th><th>السعر</th><th>المخزون</th><th>إجراء</th></tr></thead>
           <tbody>
             {products.map((product) => (
               product.variants.map((variant) => (
@@ -434,10 +538,20 @@ export function AdminProducts() {
                   <td>
                     <button className="link-btn" onClick={() => editStock(variant.id, 1, variant.qty)}>{variant.qty}</button>
                   </td>
+                  <td>
+                    {confirmId === product.id ? (
+                      <>
+                        <button className="link-btn bad" type="button" onClick={() => removeProduct(product)}>متأكد؟</button>
+                        <button className="link-btn" type="button" onClick={() => setConfirmId(null)}>لأ</button>
+                      </>
+                    ) : (
+                      <button className="link-btn bad" type="button" onClick={() => setConfirmId(product.id)} aria-label={`حذف ${product.name}`}><Icon name="trash" />حذف</button>
+                    )}
+                  </td>
                 </tr>
               ))
             ))}
-            {products.length === 0 && <tr><td colSpan="4" className="muted">مفيش منتجات.</td></tr>}
+            {products.length === 0 && <tr><td colSpan="5" className="muted">مفيش منتجات.</td></tr>}
           </tbody>
         </table>
       </div>

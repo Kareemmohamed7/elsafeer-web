@@ -290,6 +290,12 @@ button{font-family:inherit;cursor:pointer}
 .order-items{margin-top:6px;border-top:1px dashed var(--line);padding-top:8px}
 .order-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
 .order-actions .btn{font-size:11.5px;padding:9px 8px}
+/* فورم إضافة منتج / add-product form */
+.add-form{margin-top:10px}
+.pform{display:grid;grid-template-columns:1fr;gap:0 12px}
+.pform .full{grid-column:1/-1}
+.pform-actions{display:flex;gap:8px;margin-top:2px}
+.pstock{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
 /* tablet + desktop */
 @media (min-width:640px){
