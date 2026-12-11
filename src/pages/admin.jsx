@@ -532,7 +532,7 @@ export function AdminProducts() {
             {products.map((product) => (
               product.variants.map((variant) => (
                 <tr key={variant.id}>
-                  <td><b>{product.name}</b><div className="muted small">{product.brand} · {variant.size} · {variant.sku}</div></td>
+                  <td><b>{product.name}</b><div className="muted small">{[product.brand, variant.size, variant.sku].filter(Boolean).join(' · ')}</div></td>
                   <td className="mono">{variant.barcode}</td>
                   <td>{money(variant.price)}</td>
                   <td>
