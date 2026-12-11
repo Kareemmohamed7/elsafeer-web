@@ -296,6 +296,7 @@ button{font-family:inherit;cursor:pointer}
 .pform .full{grid-column:1/-1}
 .pform-actions{display:flex;gap:8px;margin-top:2px}
 .pstock{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (min-width:640px){.pform{grid-template-columns:1fr 1fr}}
 
 /* tablet + desktop */
 @media (min-width:640px){
