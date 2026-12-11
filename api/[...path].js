@@ -159,11 +159,11 @@ async function handler(req, res) {
 
     const session = await auth.getSession(req);
 
-    // المالك والأدمن لازم يفعّلوا 2FA قبل أي شغل تاني في اللوحة
-    // the owner and admins must finish 2FA setup before any other admin route
+    // الأدمن لازم يخلّص تفعيل 2FA قبل أي شغل تاني في اللوحة، وحساب المالك مستثنى
+    // admins must finish 2FA setup before any other admin route; the owner is exempt
     const TOTP_ALLOWED = ['admin/2fa/setup', 'admin/2fa/enable', 'admin/me', 'admin/logout'];
     if (path.startsWith('admin/') && !TOTP_ALLOWED.includes(path)
-        && session && session.actorType === 'user' && ['owner', 'admin'].includes(session.role)
+        && session && session.actorType === 'user' && session.role === 'admin'
         && !session.totpEnabled) {
       sendJson(res, 403, { error: 'totp_setup_required', message: 'فعّل الـ2FA الأول' });
       return;

@@ -3,7 +3,7 @@
 // ----------------------------------------------------------------------------
 // بتشتغل على قاعدة بيانات محلية مؤقتة (PGlite) بنفس كود السيرفر الحقيقي.
 // الاختبارات بتغطي: الكتالوج، الطلبات، خصم المخزون عند التأكيد بس، الإلغاء
-// وإرجاع المخزون، قفل الطلب بعد المندوب، الدخول والـ2FA، الصلاحيات،
+// وإرجاع المخزون، قفل الطلب بعد المندوب، الدخول (و2FA للأدمن)، الصلاحيات،
 // البحث العربي، التقييمات، وتصدير/استيراد CSV.
 // Runs against a temporary local Postgres (PGlite) with the real handler code.
 // ============================================================================
@@ -95,27 +95,13 @@ function totpNow(secret) {
   return String(code % 1000000).padStart(6, '0');
 }
 
-// تسجيل دخول المالك مع تفعيل الـ2FA / owner login including 2FA enrolment
+// تسجيل دخول المالك / owner login: الباسورد بس، من غير خطوة 2FA
 async function ownerLogin() {
-  const first = await call('POST', 'admin/login', { body: { username: 'kareem', password: 'OwnerPass12345!' } });
-  assert.equal(first.status, 200, first.text);
-  if (first.json.needTotpSetup) {
-    const setup = await call('POST', 'admin/2fa/setup', { cookie: first.cookie, body: {} });
-    assert.equal(setup.status, 200, setup.text);
-    const enabled = await call('POST', 'admin/2fa/enable', {
-      cookie: first.cookie, body: { code: totpNow(setup.json.secret) },
-    });
-    assert.equal(enabled.status, 200, enabled.text);
-  }
   const login = await call('POST', 'admin/login', { body: { username: 'kareem', password: 'OwnerPass12345!' } });
-  assert.equal(login.json.needTotp, true, login.text);
-  const row = await db.one('SELECT totp_secret_enc FROM users WHERE username = $1', ['kareem']);
-  const secret = auth.decryptSecret(row.totp_secret_enc);
-  const done = await call('POST', 'admin/login/totp', {
-    body: { challenge: login.json.challenge, code: totpNow(secret) },
-  });
-  assert.equal(done.status, 200, done.text);
-  return done.cookie;
+  assert.equal(login.status, 200, login.text);
+  assert.equal(login.json.ok, true, login.text);
+  assert.ok(login.cookie, 'الدخول لازم يرجّع كوكي جلسة / login should return a session cookie');
+  return login.cookie;
 }
 
 // ---------------------------------------------------------------------------
@@ -172,11 +158,39 @@ test('place a cash order: stock is NOT deducted yet', async () => {
   assert.equal(sameProduct.stock, before, 'stock must stay the same until staff confirms');
 });
 
-test('owner login requires and accepts two-factor', async () => {
+test('owner login needs the password only, no 2FA step', async () => {
   const cookie = await ownerLogin();
   const me = await call('GET', 'admin/me', { cookie });
   assert.equal(me.status, 200);
   assert.equal(me.json.user.username, 'kareem');
+});
+
+test('an admin account still has to set up 2FA before using the panel', async () => {
+  const cookie = await ownerLogin();
+  const created = await call('POST', 'admin/users', {
+    cookie, body: { username: 'staffer', name: 'موظف تجربة', role: 'admin', password: 'StaffPass12345!' },
+  });
+  assert.equal(created.status, 201, created.text);
+
+  // أول دخول: الباسورد صح، والرد بيطلب تفعيل 2FA
+  const first = await call('POST', 'admin/login', { body: { username: 'staffer', password: 'StaffPass12345!' } });
+  assert.equal(first.status, 200, first.text);
+  assert.equal(first.json.needTotpSetup, true, first.text);
+
+  // واللوحة مقفولة لحد ما يفعّلها
+  const blocked = await call('GET', 'admin/orders', { cookie: first.cookie });
+  assert.equal(blocked.status, 403);
+  assert.equal(blocked.json.error, 'totp_setup_required');
+
+  // التفعيل بكود صحيح بيفتح اللوحة
+  const setup = await call('POST', 'admin/2fa/setup', { cookie: first.cookie, body: {} });
+  assert.equal(setup.status, 200, setup.text);
+  const enabled = await call('POST', 'admin/2fa/enable', {
+    cookie: first.cookie, body: { code: totpNow(setup.json.secret) },
+  });
+  assert.equal(enabled.status, 200, enabled.text);
+  const open = await call('GET', 'admin/orders', { cookie: first.cookie });
+  assert.equal(open.status, 200, open.text);
 });
 
 test('admin routes are closed without a session', async () => {

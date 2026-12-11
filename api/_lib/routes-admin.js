@@ -81,13 +81,20 @@ async function login({ body, req, ip }) {
   // الباسورد صح: بنصفر عدّاد المحاولات الفاشلة / correct password clears the failure counter
   await query('DELETE FROM login_attempts WHERE identifier = $1 AND success = false', [`staff:${username}`]);
 
-  // الـ2FA مطلوب للمالك والأدمن / two-factor is required for owner and admin
-  if (user.totp_enabled) {
+  // حساب المالك بيدخل بالباسورد بس، من غير خطوة كود 2FA
+  // the owner account signs in with the password alone: no 2FA code step
+  const isOwner = user.role === 'owner';
+
+  // باقي الحسابات زي ما هي: أي حساب مفعّل 2FA بيتطلب منه الكود
+  // everyone else is unchanged: an account with 2FA on is asked for the code
+  if (!isOwner && user.totp_enabled) {
     return { status: 200, body: { needTotp: true, challenge: signChallenge(user.id) } };
   }
-  if (['owner', 'admin'].includes(user.role)) {
-    // لازم يفعّل 2FA قبل ما يشتغل: بنعمل جلسة مؤقتة للتفعيل بس
-    // must enable 2FA first: this session can only reach the 2FA endpoints
+  // والأدمن لازم يفعّل 2FA قبل أول شغل ليه في اللوحة
+  // and an admin must set 2FA up before using the panel
+  if (!isOwner && user.role === 'admin') {
+    // بنعمل جلسة مؤقتة للتفعيل بس
+    // this session can only reach the 2FA endpoints
     const pendingSession = await auth.createSession({
       actorType: 'user', userId: user.id, ip, userAgent: req.headers['user-agent'], req,
     });
