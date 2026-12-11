@@ -493,7 +493,7 @@ export function AdminProducts() {
               <label htmlFor="p-barcode">الباركود</label>
               <input id="p-barcode" value={form.barcode} onChange={(e) => setField('barcode', e.target.value)} placeholder="6221031000000" inputMode="numeric" />
             </div>
-            <div className="field">
+            <div className="field full">
               <label htmlFor="p-price">السعر (ج.م)</label>
               <input id="p-price" type="number" min="0" step="0.01" value={form.price} onChange={(e) => setField('price', e.target.value)} placeholder="45" required />
             </div>
