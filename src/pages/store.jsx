@@ -155,7 +155,7 @@ export function Products() {
 // ---------------------------------------------------------------------------
 export function ProductDetails() {
   const { id } = useParams();
-  const { products, add, wishlist, toggleWish, areaInfo, branch } = useStore();
+  const { products, categories, add, wishlist, toggleWish, areaInfo, branch } = useStore();
   const [qty, setQty] = useState(1);
   const [detail, setDetail] = useState(null);
   const [review, setReview] = useState({ name: '', rating: 5, body: '' });
@@ -177,6 +177,8 @@ export function ProductDetails() {
   if (!p) return <div className="wrap"><div className="empty"><p>المنتج مش موجود.</p><Link className="btn btn-primary" to="/products">رجوع للمنتجات</Link></div></div>;
 
   const stock = p.stock;
+  // بنعرض اسم القسم بالعربي بدل الكود الإنجليزي / show the Arabic category name, not the slug
+  const catName = (categories.find((c) => c.id === p.cat) || {}).name || p.cat;
   const similar = products.filter((x) => x.id !== p.id && x.cat === p.cat).slice(0, 3);
   const reviews = (detail && detail.reviews) || [];
 
@@ -223,7 +225,7 @@ export function ProductDetails() {
           <dl className="specs">
             <div><dt>البراند</dt><dd>{p.brand}</dd></div>
             <div><dt>الحجم</dt><dd>{p.size}</dd></div>
-            <div><dt>القسم</dt><dd>{p.cat}</dd></div>
+            <div><dt>القسم</dt><dd>{catName}</dd></div>
             <div><dt>الكود</dt><dd>{p.sku}</dd></div>
             {p.rating && <div><dt>التقييم</dt><dd>{p.rating} من 5 ({p.reviewCount})</dd></div>}
           </dl>
